@@ -1,5 +1,7 @@
 # Daily Vocabulary Automation
 
+![Workflow Overview](Screenshot%202026-12-27%20at%2016.23.04.png)
+
 An automated daily vocabulary email system built with **n8n**, **Google Cloud Firestore**, **JavaScript**, and **Gmail**.
 
 ## Overview
