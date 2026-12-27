@@ -1,0 +1,138 @@
+{
+  "name": "Daily Vocabulary Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4f744815-577e-4c69-b201-fa00ca620ebb",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "getAll",
+        "projectId": "YOUR_FIREBASE_PROJECT_ID",
+        "collection": "vocabularies/YOUR_USER_ID/words"
+      },
+      "type": "n8n-nodes-base.googleFirebaseCloudFirestore",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f38976c3-d097-4885-bdde-f9109538e458",
+      "name": "Get many documents"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\n// Shuffle: sözlərin sırasını təsadüfi qarışdırır\nfor (let i = items.length - 1; i > 0; i--) {\n  const j = Math.floor(Math.random() * (i + 1));\n\n  [items[i], items[j]] = [items[j], items[i]];\n}\n\nconst selectedWords = items.slice(0, 10);\n\nreturn selectedWords;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "4ee3dcc0-84ef-4f5d-90e6-3e0c625a7743",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst words = $input.all();\n\nconst escapeHtml = (value) =>\n  String(value ?? \"\").replace(/[&<>\"']/g, char => ({\n    \"&\": \"&amp;\",\n    \"<\": \"&lt;\",\n    \">\": \"&gt;\",\n    '\"': \"&quot;\",\n    \"'\": \"&#39;\"\n  })[char]);\n\nconst wordCards = words.map((item, index) => {\n  const word = item.json.word;\n  const meaning = item.json.description;\n\n  const examples = (item.json.examples || [])\n    .map(example => `<li>${escapeHtml(example)}</li>`)\n    .join(\"\");\n\n  return `\n    <div style=\"padding:16px; margin-bottom:14px;\n                border:1px solid #ddd; border-radius:10px;\">\n      <h3>${index + 1}. ${escapeHtml(word)}</h3>\n      <p><strong>Meaning:</strong> ${escapeHtml(meaning)}</p>\n      <p><strong>Examples:</strong></p>\n      <ul>${examples}</ul>\n    </div>\n  `;\n}).join(\"\");\n\nconst html = `\n  <div style=\"font-family:Arial,sans-serif; max-width:650px;\">\n    <h1>Daily Vocabulary 📚</h1>\n    <p>Today's 10 English words:</p>\n    ${wordCards}\n    <p>Keep learning every day!</p>\n  </div>\n`;\n\nreturn [{\n  json: {\n    subject: \"Your Daily Vocabulary - 10 Words\",\n    html,\n    wordCount: words.length\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "b028e9e6-31f0-46a6-9311-9a0692f118db",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        0
+      ],
+      "id": "ae4e2bc6-7df0-493c-abe5-07238580886b",
+      "name": "Send a message"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get many documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many documents": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "283a4b77-ca28-4af9-9291-d95865b71e7d",
+  "nodeGroups": [],
+  "id": "J6OuE9cKmWCttXBJ",
+  "tags": []
+}
